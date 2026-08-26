@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<!-- Standalone snapshot. Prefer the Node app: npm start → http://localhost:3000 -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Geonexis — Your Field Workforce. Connected.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --bg-void:#04060A;
+  --bg-navy:#080C14;
+  --bg-graphite:#0E131C;
+  --panel:#11161F;
+  --line:rgba(255,255,255,0.08);
+  --cyan:#3ED6E8;
+  --blue:#4C7CF2;
+  --violet:#8B6BFF;
+  --magenta:#C86BFF;
+  --emerald:#34D399;
+  --amber:#F0B94A;
+  --red:#F0555A;
+  --text:#EAEDF5;
+  --text-dim:#8892A4;
+  --text-faint:#4E5568;
+  --display:'Space Grotesk',sans-serif;
+  --body:'Inter',sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{
+  height:100%;background:var(--bg-void);color:var(--text);
+  font-family:var(--body);overflow:hidden;overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--cyan);color:#000;}
+
+/* ============ ENTER SCREEN ============ */
+#enter-screen{
+  position:fixed;inset:0;z-index:1000;background:radial-gradient(ellipse at 50% 40%,#0B1220 0%,#04060A 70%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;
+  transition:opacity 1.1s ease, visibility 1.1s;
+}
+#enter-screen.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+.mark{width:54px;height:54px;position:relative;}
+.mark svg{width:100%;height:100%;filter:drop-shadow(0 0 18px rgba(62,214,232,0.55));}
+.brand-word{font-family:var(--display);font-weight:700;font-size:clamp(38px,6vw,64px);letter-spacing:0.04em;
+  background:linear-gradient(90deg,#fff,var(--cyan) 60%,var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.brand-tag{font-family:var(--body);font-weight:500;font-size:clamp(13px,1.6vw,17px);color:var(--text-dim);letter-spacing:0.02em;}
+.brand-sub{font-family:var(--mono);font-size:11px;letter-spacing:0.18em;color:var(--text-faint);text-transform:uppercase;margin-top:6px;}
+#enter-btn{
+  margin-top:22px;padding:14px 34px;border-radius:100px;border:1px solid rgba(62,214,232,0.4);
+  background:rgba(62,214,232,0.06);color:var(--cyan);font-family:var(--mono);font-size:12px;letter-spacing:0.22em;
+  text-transform:uppercase;cursor:pointer;transition:all .35s ease;opacity:0;
+}
+#enter-btn.show{opacity:1;}
+#enter-btn:hover{background:rgba(62,214,232,0.15);box-shadow:0 0 30px rgba(62,214,232,0.25);transform:translateY(-1px);}
+
+/* ============ STAGE ============ */
+#stage{position:fixed;inset:0;}
+.scene{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:6vh 7vw;opacity:0;visibility:hidden;pointer-events:none;
+  background:radial-gradient(ellipse 120% 100% at 50% 0%, var(--bg-navy), var(--bg-void) 75%);
+}
+.scene.active{opacity:1;visibility:visible;pointer-events:auto;}
+.scene-inner{width:100%;max-width:1180px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px;}
+
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:0.28em;text-transform:uppercase;color:var(--cyan);opacity:.85;}
+.headline{font-family:var(--display);font-weight:700;font-size:clamp(30px,4.6vw,58px);line-height:1.08;letter-spacing:-0.01em;}
+.headline .accent{background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.subhead{font-family:var(--body);font-weight:400;font-size:clamp(14px,1.5vw,19px);color:var(--text-dim);max-width:640px;line-height:1.5;}
+.tiny-label{font-family:var(--mono);font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-faint);}
+
+/* thread line (signature element, recurs across scenes) */
+.thread-wrap{position:absolute;left:0;right:0;bottom:64px;height:2px;pointer-events:none;opacity:.35;}
+.thread-wrap svg{width:100%;height:60px;}
+.thread-wrap path{fill:none;stroke:url(#threadGrad);stroke-width:1.4;}
+
+/* generic panels */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;text-align:left;}
+.chip{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:100px;
+  border:1px solid var(--line);background:rgba(255,255,255,0.02);font-family:var(--mono);font-size:11.5px;color:var(--text-dim);
+}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:var(--emerald);}
+
+/* ---- Scene 01: Problem ---- */
+.chaos-field{position:relative;width:100%;height:280px;margin-bottom:6px;}
+.chaos-chip{position:absolute;padding:9px 16px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(255,255,255,0.03);font-family:var(--mono);font-size:12px;color:var(--text-faint);white-space:nowrap;}
+
+/* ---- Scene 02: Intro ---- */
+.logo-line{width:120px;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);margin-bottom:10px;}
+
+/* ---- Scene 03: Meet Amit ---- */
+.profile-row{display:flex;align-items:center;gap:36px;text-align:left;}
+.avatar-ring{width:150px;height:150px;border-radius:50%;flex-shrink:0;position:relative;
+  background:linear-gradient(145deg,#1a2233,#0b0f17);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:44px;color:var(--cyan);
+  box-shadow:0 0 0 1px var(--line), 0 0 40px rgba(62,214,232,0.12);}
+.tag-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;}
+.tagcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:140px;}
+.tagcard .k{font-family:var(--mono);font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.12em;}
+.tagcard .v{font-family:var(--body);font-size:14px;color:var(--text);margin-top:3px;font-weight:500;}
+
+/* ---- Phone mockup ---- */
+.phone{width:250px;height:510px;border-radius:38px;border:1px solid var(--line);
+  background:linear-gradient(160deg,#0c1119,#080b12);box-shadow:0 30px 80px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.02);
+  padding:16px;position:relative;flex-shrink:0;}
+.phone-screen{width:100%;height:100%;border-radius:24px;background:#080B12;padding:20px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden;}
+.phone-screen .greet{font-family:var(--display);font-size:17px;font-weight:600;}
+.phone-screen .sub{font-family:var(--mono);font-size:10px;color:var(--text-faint);}
+.phone-row{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;}
+.btn-solid{margin-top:auto;background:linear-gradient(90deg,var(--cyan),var(--blue));color:#04121A;font-weight:600;
+  text-align:center;padding:12px;border-radius:10px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;}
+.check-pill{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--emerald);}
+.split{display:flex;align-items:center;gap:46px;justify-content:center;}
+
+/* ---- verification badge ---- */
+.verify-badge{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px;color:var(--emerald);
+  border:1px solid rgba(52,211,153,0.3);background:rgba(52,211,153,0.06);padding:9px 16px;border-radius:100px;}
+
+/* ---- map ---- */
+.map-frame{position:relative;width:100%;max-width:760px;height:340px;border-radius:16px;border:1px solid var(--line);
+  background:
+    radial-gradient(circle at 30% 30%, rgba(62,214,232,0.06), transparent 45%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 34px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 34px),
+    var(--bg-graphite);
+  overflow:hidden;}
+.map-pin{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 14px var(--cyan);}
+.map-pin.done{background:var(--emerald);box-shadow:0 0 14px var(--emerald);}
+.map-label{position:absolute;font-family:var(--mono);font-size:10px;color:var(--text-dim);white-space:nowrap;}
+.map-metrics{display:flex;gap:28px;margin-top:16px;flex-wrap:wrap;justify-content:center;}
+.metric{text-align:left;}
+.metric .num{font-family:var(--display);font-size:22px;font-weight:600;color:var(--text);}
+.metric .lbl{font-family:var(--mono);font-size:10px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.1em;}
+
+/* ---- hierarchy ---- */
+.hier{display:flex;flex-direction:column;align-items:center;gap:10px;}
+.hier-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+.hier-node{font-family:var(--mono);font-size:12px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);color:var(--text-dim);background:rgba(255,255,255,0.02);}
+.hier-node.hl{color:var(--cyan);border-color:rgba(62,214,232,0.4);background:rgba(62,214,232,0.06);}
+.hier-arrow{color:var(--text-faint);font-size:14px;}
+
+/* ---- checklist ---- */
+.checklist{display:flex;flex-direction:column;gap:10px;text-align:left;max-width:340px;}
+.check-item{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px;color:var(--text-dim);}
+.check-item .box{width:16px;height:16px;border-radius:4px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;}
+.check-item.on .box{background:var(--emerald);border-color:var(--emerald);color:#04121A;}
+.check-item.on{color:var(--text);}
+
+/* ---- timer ---- */
+.timer-ring{width:220px;height:220px;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;
+  background:conic-gradient(var(--cyan) 0deg, rgba(255,255,255,0.06) 0deg);}
+.timer-ring::before{content:'';position:absolute;inset:8px;border-radius:50%;background:var(--bg-void);}
+.timer-inner{position:relative;font-family:var(--display);font-size:40px;font-weight:600;z-index:1;}
+
+/* ---- geofence ---- */
+.geofence{width:280px;height:280px;border-radius:50%;border:1.5px dashed rgba(62,214,232,0.4);position:relative;
+  display:flex;align-items:center;justify-content:center;}
+.geofence .center-dot{width:14px;height:14px;border-radius:50%;background:var(--cyan);box-shadow:0 0 20px var(--cyan);}
+.geofence .roam-dot{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--amber);box-shadow:0 0 14px var(--amber);}
+
+/* ---- waveform ---- */
+.waveform{display:flex;align-items:center;gap:3px;height:60px;justify-content:center;}
+.waveform span{width:4px;background:linear-gradient(180deg,var(--cyan),var(--blue));border-radius:2px;}
+
+/* ---- transcript ---- */
+.transcript{max-width:640px;text-align:left;font-family:var(--body);font-size:16px;line-height:1.9;color:var(--text-dim);}
+.transcript mark{background:transparent;color:var(--cyan);font-weight:600;border-bottom:1px solid rgba(62,214,232,0.4);}
+
+/* ---- ai card ---- */
+.ai-card{background:linear-gradient(160deg,rgba(139,107,255,0.08),rgba(62,214,232,0.03));border:1px solid rgba(139,107,255,0.25);
+  border-radius:16px;padding:26px 30px;text-align:left;max-width:460px;width:100%;}
+.ai-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+.ai-row:last-child{border:none;}
+.ai-row .k{color:var(--text-faint);font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;}
+.ai-row .v{color:var(--text);font-weight:500;text-align:right;}
+.badge-high{color:var(--amber);font-weight:600;}
+
+/* ---- stat grid ---- */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;width:100%;max-width:820px;}
+.stat-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;text-align:left;}
+.stat-card .num{font-family:var(--display);font-size:28px;font-weight:600;color:var(--text);}
+.stat-card .lbl{font-family:var(--mono);font-size:10.5px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.08em;margin-top:4px;}
+.stat-card.up .num{color:var(--emerald);}
+.stat-card.warn .num{color:var(--amber);}
+
+/* ---- score ---- */
+.score-ring-wrap{position:relative;width:260px;height:260px;}
+.score-big{font-family:var(--display);font-size:64px;font-weight:700;}
+.score-sub{font-family:var(--mono);font-size:11px;color:var(--text-faint);letter-spacing:.1em;text-transform:uppercase;}
+.score-bars{display:flex;flex-direction:column;gap:9px;max-width:420px;width:100%;text-align:left;}
+.score-bar-row{display:flex;align-items:center;gap:12px;}
+.score-bar-row .name{font-family:var(--mono);font-size:11px;color:var(--text-dim);width:150px;text-transform:uppercase;letter-spacing:.05em;}
+.score-bar-track{flex:1;height:6px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden;}
+.score-bar-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet));border-radius:4px;}
+.score-bar-row .val{font-family:var(--mono);font-size:11px;color:var(--text);width:30px;text-align:right;}
+
+/* ---- leaderboard ---- */
+.leaderboard{display:flex;flex-direction:column;gap:8px;max-width:520px;width:100%;}
+.lb-row{display:flex;align-items:center;gap:16px;padding:13px 18px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(255,255,255,0.02);text-align:left;}
+.lb-row.top{border-color:rgba(240,185,74,0.4);background:rgba(240,185,74,0.06);box-shadow:0 0 30px rgba(240,185,74,0.08);}
+.lb-rank{font-family:var(--display);font-size:16px;color:var(--text-faint);width:26px;}
+.lb-name{flex:1;font-weight:500;}
+.lb-score{font-family:var(--mono);color:var(--cyan);font-weight:600;}
+
+/* ---- chat (jackie) ---- */
+.jackie-wrap{max-width:560px;width:100%;display:flex;flex-direction:column;gap:12px;text-align:left;}
+.chat-bubble{padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.5;max-width:80%;}
+.chat-bubble.user{align-self:flex-end;background:rgba(76,124,242,0.12);border:1px solid rgba(76,124,242,0.3);}
+.chat-bubble.ai{align-self:flex-start;background:rgba(139,107,255,0.1);border:1px solid rgba(139,107,255,0.28);}
+
+/* ---- dashboard grid list ---- */
+.dash-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:700px;width:100%;}
+.dash-item{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,0.02);
+  font-family:var(--mono);font-size:11.5px;color:var(--text-dim);text-align:left;}
+
+/* ---- pillars ---- */
+.pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;width:100%;max-width:960px;}
+.pillar{border:1px solid var(--line);border-radius:14px;padding:22px 18px;text-align:left;background:var(--panel);}
+.pillar h4{font-family:var(--display);font-size:16px;color:var(--cyan);margin-bottom:10px;letter-spacing:.02em;}
+.pillar p{font-size:12.5px;color:var(--text-dim);line-height:1.6;}
+
+/* ---- qa sequence ---- */
+.qa-row{display:flex;flex-direction:column;gap:2px;}
+.qa-q{font-family:var(--display);font-size:22px;font-weight:600;}
+.qa-a{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:.05em;}
+
+/* ---- final scene ---- */
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:10px;}
+.cta-btn{padding:13px 24px;border-radius:100px;font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;
+  text-transform:uppercase;cursor:pointer;border:1px solid var(--line);color:var(--text-dim);background:transparent;transition:all .3s;}
+.cta-btn.primary{border-color:rgba(62,214,232,0.5);color:var(--cyan);background:rgba(62,214,232,0.06);}
+.cta-btn:hover{transform:translateY(-2px);border-color:var(--cyan);color:var(--cyan);}
+
+/* ============ CHROME (progress / controls) ============ */
+#chrome{position:fixed;inset:0;pointer-events:none;z-index:200;transition:opacity .4s;}
+#chrome.dim{opacity:0.15;}
+#counter{position:absolute;top:26px;right:32px;font-family:var(--mono);font-size:12px;color:var(--text-dim);letter-spacing:.08em;}
+#scene-title{position:absolute;top:26px;left:32px;font-family:var(--mono);font-size:11px;color:var(--text-faint);letter-spacing:.1em;text-transform:uppercase;}
+#progress-track{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);width:min(420px,70vw);height:3px;
+  background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;}
+#progress-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--violet));width:0%;transition:width .5s ease;}
+#controls{position:absolute;bottom:22px;right:32px;display:flex;gap:8px;pointer-events:auto;}
+.ctrl-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,0.03);
+  color:var(--text-dim);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .25s;font-size:14px;}
+.ctrl-btn:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(62,214,232,0.08);}
+
+#presenter-panel{position:fixed;top:0;right:0;width:320px;height:100%;background:rgba(6,9,14,0.97);border-left:1px solid var(--line);
+  z-index:500;padding:26px;font-family:var(--mono);font-size:12px;color:var(--text-dim);transform:translateX(100%);
+  transition:transform .4s ease;overflow-y:auto;}
+#presenter-panel.show{transform:translateX(0);}
+#presenter-panel h5{font-family:var(--body);color:var(--text);font-size:13px;margin:14px 0 6px;letter-spacing:.05em;}
+#presenter-panel .p-note{line-height:1.6;color:var(--text-dim);}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.001ms !important;transition-duration:0.001ms !important;}
+}
+@media (max-width:820px){
+  .profile-row,.split{flex-direction:column;gap:20px;}
+  .pillars{grid-template-columns:repeat(2,1fr);}
+  .dash-grid{grid-template-columns:repeat(2,1fr);}
+  #presenter-panel{width:82vw;}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ ENTER SCREEN ============ -->
+<div id="enter-screen">
+  <div class="mark">
+    <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="none" stroke="#3ED6E8" stroke-width="2" opacity="0.7"/><circle cx="50" cy="50" r="6" fill="#3ED6E8"/></svg>
+  </div>
+  <div class="brand-word">GEONEXIS</div>
+  <div class="brand-tag">Your Field Workforce. Connected.</div>
+  <div class="brand-sub">A product by EngineeringThing AI</div>
+  <button id="enter-btn">Enter Experience</button>
+</div>
+
+<!-- ============ STAGE ============ -->
+<div id="stage"></div>
+
+<!-- ============ CHROME ============ -->
+<div id="chrome">
+  <div id="scene-title">—</div>
+  <div id="counter">01 / 35</div>
+  <div id="progress-track"><div id="progress-fill"></div></div>
+  <div id="controls">
+    <button class="ctrl-btn" id="btn-prev" title="Previous (←)">‹</button>
+    <button class="ctrl-btn" id="btn-next" title="Next (→)">›</button>
+    <button class="ctrl-btn" id="btn-mute" title="Mute (M)">♪</button>
+    <button class="ctrl-btn" id="btn-fs" title="Fullscreen (F)">⛶</button>
+  </div>
+</div>
+
+<div id="presenter-panel">
+  <div style="font-family:var(--body);color:var(--cyan);font-size:14px;">PRESENTER MODE</div>
+  <h5>Current Scene</h5>
+  <div class="p-note" id="p-current">—</div>
+  <h5>Next Scene</h5>
+  <div class="p-note" id="p-next">—</div>
+  <h5>Narration Notes</h5>
+  <div class="p-note" id="p-notes">—</div>
+  <h5>Elapsed</h5>
+  <div class="p-note" id="p-elapsed">00:00</div>
+</div>
+
+<svg width="0" height="0"><defs><linearGradient id="threadGrad" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0%" stop-color="#3ED6E8" stop-opacity="0"/><stop offset="50%" stop-color="#3ED6E8" stop-opacity="1"/>
+  <stop offset="100%" stop-color="#8B6BFF" stop-opacity="0"/>
+</linearGradient></defs></svg>
+
+<script>
+/* ======================================================================
+   GEONEXIS — Cinematic Presentation Engine
+   Handles: scene registry, navigation (wheel/keys/touch/buttons),
+   progress + counter, audio manager (graceful no-file fallback),
+   presenter mode, fullscreen, reduced-motion.
+   ====================================================================== */
+
+/* ---------- AUDIO MANAGER (fails gracefully if files absent) ---------- */
+const AudioManager = {
+  bg:null, muted:false, ready:false,
+  init(){
+    try{
+      this.bg = new Audio('/audio/background.mp3');
+      this.bg.loop = true; this.bg.volume = 0.35;
+      this.bg.addEventListener('error', ()=>{ this.ready=false; }, {once:true});
+      this.ready = true;
+    }catch(e){ this.ready=false; }
+  },
+  playBg(){ if(this.ready && this.bg){ this.bg.play().catch(()=>{}); } },
+  duck(){ if(this.ready && this.bg) this.bg.volume = 0.12; },
+  restore(){ if(this.ready && this.bg) this.bg.volume = 0.35; },
+  toggleMute(){
+    this.muted = !this.muted;
+    if(this.ready && this.bg) this.bg.muted = this.muted;
+    return this.muted;
+  },
+  sfx(name){
+    try{
+      const a = new Audio('/audio/'+name+'.mp3');
+      a.volume = 0.4;
+      a.play().catch(()=>{});
+    }catch(e){ /* silent — sfx optional */ }
+  }
+};
+
+/* ---------- SCENE DATA ---------- */
+/* Each scene: id, title(for chrome/presenter), notes(narration cue), render() -> HTML string */
+const scenes = [
+{id:'problem', title:'The Problem', notes:'Open dark. Let the disconnected tools feel scattered before the line "shouldn\'t feel this disconnected" lands.', render:()=>`
+  <div class="scene-inner">
+    <div class="chaos-field" id="chaosField">
+      ${['Phone Call','WhatsApp','Excel Sheet','Attendance App','GPS Screenshot','Sales Report','Email Thread']
+        .map((t,i)=>`<div class="chaos-chip" data-i="${i}">${t}</div>`).join('')}
+    </div>
+    <div class="headline">Managing a Field Workforce Shouldn't Feel<br>This <span class="accent">Disconnected.</span></div>
+    <div class="subhead">Attendance. Location. Retail Visits. Sales Conversations. Performance.<br>Everything lives somewhere else.</div>
+  </div>`},
+
+{id:'intro', title:'Introducing Geonexis', notes:'The glowing line resolves into the wordmark — cinematic impact beat here.', render:()=>`
+  <div class="scene-inner">
+    <div class="logo-line"></div>
+    <div class="eyebrow">Introducing</div>
+    <div class="headline" style="font-size:clamp(44px,7vw,84px);">GEONEXIS</div>
+    <div class="subhead" style="font-size:18px;color:var(--text);">Your Field Workforce. Connected.</div>
+    <div class="tiny-label">From Field Execution to Business Intelligence.</div>
+  </div>`},
+
+{id:'meet-amit', title:'Meet Amit', notes:'Introduce Amit Verma as a real professional, not a stock persona.', render:()=>`
+  <div class="scene-inner">
+    <div class="eyebrow">Meet the Field Executive</div>
+    <div class="profile-row">
+      <div class="avatar-ring">AV</div>
+      <div>
+        <div class="headline" style="font-size:34px;">Amit Verma</div>
+        <div class="subhead" style="margin:2px 0 0;">Field Sales Executive</div>
+        <div class="tag-row">
+          <div class="tagcard"><div class="k">Territory</div><div class="v">South Delhi Business</div></div>
+          <div class="tagcard"><div class="k">Manager</div><div class="v">ASM · Neha Sharma</div></div>
+          <div class="tagcard"><div class="k">Today's Assignment</div><div class="v">Jasola — Beat 01</div></div>
+        </div>
+      </div>
+    </div>
+  </div>`},
+
+{id:'login', title:'8:55 AM — Login', notes:'"Every working day begins inside Geonexis."', render:()=>`
+  <div class="scene-inner split">
+    <div class="phone"><div class="phone-screen">
+      <div class="tiny-label">8:55 AM</div>
+      <div class="greet">Good Morning, Amit</div>
+      <div class="phone-row"><span>Attendance</span><span class="tiny-label">Pending</span></div>
+      <div class="phone-row"><span>Today's Beat</span><span class="tiny-label">Jasola 01</span></div>
+      <div class="phone-row"><span>Planned Visits</span><span class="tiny-label">8</span></div>
+      <div class="phone-row"><span>Working Hours</span><span class="tiny-label">—</span></div>
+      <div class="btn-solid">SIGN IN</div>
+    </div></div>
+    <div style="text-align:left;max-width:340px;">
+      <div class="eyebrow">9 : 00 AM Workflow</div>
+      <div class="headline" style="font-size:32px;">Every working day<br>begins <span class="accent">inside Geonexis.</span></div>
+    </div>
+  </div>`},
+
+{id:'attendance', title:'9:00 AM — Smart Attendance', notes:'Face verification, then GPS verification, then present.', render:()=>`
+  <div class="scene-inner">
+    <div class="eyebrow">Smart Attendance</div>
+    <div class="headline">Check-In</div>
+    <div style="display:flex;gap:40px;flex-wrap:wrap;justify-content:center;margin-top:6px;">
+      <div class="verify-badge">◎ Face Verified</div>
+      <div class="verify-badge">◈ Location Verified</div>
+    </div>
+    <div style="margin-top:18px;">
+      <div class="headline" style="font-size:40px;color:var(--emerald);">Check-In Successful</div>
+      <div class="tiny-label">9:00 AM · PRESENT</div>
+    </div>
+  </div>`},
+
+{id:'location', title:'Real-Time Location', notes:'Manager visibility panel slides in from the side once the map settles.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline">Real-Time Field Visibility</div>
+    <div class="map-frame" id="mapFrame">
+      ${[['Jasola',34,52],['Okhla',18,30],['Nehru Place',58,22],['Saket',72,60],['Greater Kailash',48,74],['Sarita Vihar',20,68]]
+        .map(([n,x,y])=>`<div class="map-pin" style="left:${x}%;top:${y}%"></div><div class="map-label" style="left:${x+2}%;top:${y-4}%">${n}</div>`).join('')}
+    </div>
+    <div class="map-metrics">
+      <div class="metric"><div class="num">Jasola</div><div class="lbl">Current Location</div></div>
+      <div class="metric"><div class="num">12s ago</div><div class="lbl">Last Update</div></div>
+      <div class="metric"><div class="num">4.2 km</div><div class="lbl">Distance Travelled</div></div>
+      <div class="metric"><div class="num">En Route</div><div class="lbl">Current Activity</div></div>
+      <div class="metric"><div class="num">0 / 8</div><div class="lbl">Beat Progress</div></div>
+    </div>
+  </div>`},
+
+{id:'territory', title:'Territory Intelligence', notes:'Organize every market — region down to outlet.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline">Organize Every Market.</div>
+    <div class="tiny-label" style="margin-bottom:10px;">Region → Zone → Territory → Beat → Outlet</div>
+    <div class="hier">
+      <div class="hier-node hl">North India</div><div class="hier-arrow">↓</div>
+      <div class="hier-node hl">Delhi NCR</div><div class="hier-arrow">↓</div>
+      <div class="hier-node hl">South Delhi Business Territory</div><div class="hier-arrow">↓</div>
+      <div class="hier-row">
+        ${['Jasola','Okhla','Nehru Place','Saket','Greater Kailash','Sarita Vihar'].map(t=>`<div class="hier-node">${t}</div>`).join('')}
+      </div>
+    </div>
+  </div>`},
+
+{id:'plan', title:"9:05 AM — Today's Plan", notes:'Plan is approved; eight outlets animate onto the map next scene.', render:()=>`
+  <div class="scene-inner split">
+    <div class="phone"><div class="phone-screen">
+      <div class="tiny-label">Today's Plan</div>
+      <div class="phone-row"><span>Region</span><span class="tiny-label">North India</span></div>
+      <div class="phone-row"><span>Zone</span><span class="tiny-label">Delhi NCR</span></div>
+      <div class="phone-row"><span>Territory</span><span class="tiny-label">South Delhi</span></div>
+      <div class="phone-row"><span>Beat</span><span class="tiny-label">Jasola 01</span></div>
+      <div class="phone-row"><span>Outlets</span><span class="tiny-label">8</span></div>
+      <div class="check-pill" style="margin-top:auto;">✓ APPROVED</div>
+    </div></div>
+    <div style="text-align:left;max-width:320px;">
+      <div class="eyebrow">Daily Planning</div>
+      <div class="headline" style="font-size:30px;">A market journey,<br><span class="accent">planned in advance.</span></div>
+    </div>
+  </div>`},
+
+{id:'beat', title:'What is a Beat?', notes:'One executive, one planned market journey — the route connects all eight outlets.', render:()=>`
+  <div class="scene-inner">
+    <div class="eyebrow">Jasola — Beat 01</div>
+    <div class="headline">One Executive.<br>One Planned <span class="accent">Market Journey.</span></div>
+    <div class="dash-grid">
+      ${['Aura Beauty Store','Elite Cosmetics','Urban Wellness','Glow Retail','Prime Beauty','Lifestyle Cosmetics','Care & Beauty','Wellness Point']
+        .map((n,i)=>`<div class="dash-item">${i+1}. ${n}</div>`).join('')}
+    </div>
+  </div>`},
+
+{id:'start-beat', title:'9:10 AM — Start Beat', notes:'Validation checklist runs, then the beat starts and the route pulses toward the first retailer.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline">Start Beat</div>
+    <div class="checklist" id="beatChecklist">
+      <div class="check-item"><div class="box"></div>Attendance</div>
+      <div class="check-item"><div class="box"></div>Identity</div>
+      <div class="check-item"><div class="box"></div>GPS</div>
+      <div class="check-item"><div class="box"></div>Plan Approved</div>
+      <div class="check-item"><div class="box"></div>Beat Assigned</div>
+    </div>
+    <div class="headline" style="font-size:30px;color:var(--emerald);margin-top:8px;">Beat Started</div>
+  </div>`},
+
+{id:'journey', title:'Journey to Retailer', notes:'Cinematic map-follow toward Aura Beauty Store.', render:()=>`
+  <div class="scene-inner">
+    <div class="eyebrow">En Route</div>
+    <div class="headline">Aura Beauty Store — Jasola</div>
+    <div class="map-metrics">
+      <div class="metric"><div class="num">1.1 km</div><div class="lbl">Distance</div></div>
+      <div class="metric"><div class="num">6 min</div><div class="lbl">ETA</div></div>
+      <div class="metric"><div class="num">Beat 01</div><div class="lbl">Route</div></div>
+      <div class="metric"><div class="num">0%</div><div class="lbl">Beat Completion</div></div>
+      <div class="metric"><div class="num">Travelling</div><div class="lbl">Current Activity</div></div>
+    </div>
+  </div>`},
+
+{id:'retail-visit', title:'9:30 AM — Retail Visit', notes:'Verified retail visit begins after location, face and GPS checks.', render:()=>`
+  <div class="scene-inner">
+    <div class="eyebrow">Aura Beauty Store</div>
+    <div class="headline">28 metres away</div>
+    <div class="verify-badge">◈ Location Verified</div>
+    <div class="headline" style="font-size:30px;color:var(--emerald);margin-top:10px;">Verified Retail Visit Started</div>
+  </div>`},
+
+{id:'min-duration', title:'Minimum Visit Duration', notes:'A genuine, timed visit — 20 minutes minimum, location verified throughout.', render:()=>`
+  <div class="scene-inner">
+    <div class="timer-ring" id="timerRing"><div class="timer-inner">20:00</div></div>
+    <div class="tiny-label">Minimum Retail Visit Duration</div>
+    <div style="display:flex;gap:30px;margin-top:6px;">
+      <div class="metric"><div class="num">9:32 AM</div><div class="lbl">Start Time</div></div>
+      <div class="metric"><div class="num">20 min</div><div class="lbl">Required</div></div>
+      <div class="metric"><div class="num">Verified</div><div class="lbl">Location</div></div>
+    </div>
+  </div>`},
+
+{id:'geofence', title:'Location-Locked Visit', notes:'Present as verification and field discipline — never as surveillance.', render:()=>`
+  <div class="scene-inner">
+    <div class="eyebrow">100m Verified Geofence</div>
+    <div class="geofence" id="geofenceRing">
+      <div class="center-dot"></div>
+      <div class="roam-dot" id="roamDot" style="left:50%;top:50%;"></div>
+    </div>
+    <div class="headline" style="font-size:26px;">Genuine Time. <span class="accent">Genuine Visit.</span></div>
+    <div class="tiny-label" id="geoStatus">Location Outside Retailer → Timer Paused → Resumed</div>
+  </div>`},
+
+{id:'conversation', title:'The Conversation', notes:'Retailer: "Product A is selling very well, but Product B is moving slowly."', render:()=>`
+  <div class="scene-inner">
+    <div class="eyebrow">Inside the Visit</div>
+    <div class="waveform" id="waveform">${Array.from({length:34}).map(()=>'<span></span>').join('')}</div>
+    <div class="subhead" style="max-width:560px;">"Product A is selling very well, but Product B is moving slowly."<br>
+    "We can increase Product A stock and share the latest scheme for Product B."<br>
+    "I'll require additional Product A next week."</div>
+  </div>`},
+
+{id:'transcript', title:'Audio → Transcript', notes:'The waveform resolves into structured, searchable text.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline">Conversation Becomes <span class="accent">Intelligence.</span></div>
+    <div class="transcript">Retailer noted that <mark>Product A</mark> is showing <mark>High Demand</mark>, while
+    <mark>Product B</mark> is facing <mark>Slow Movement</mark>. Retailer requested
+    <mark>Additional Stock</mark> of Product A, needed by <mark>Next Week</mark>.</div>
+  </div>`},
+
+{id:'ai-insights', title:'AI Insights', notes:'Structured intelligence assembles from the raw conversation.', render:()=>`
+  <div class="scene-inner">
+    <div class="eyebrow">AI Visit Insight</div>
+    <div class="ai-card">
+      <div class="ai-row"><span class="k">Retailer</span><span class="v">Aura Beauty Store</span></div>
+      <div class="ai-row"><span class="k">Sentiment</span><span class="v" style="color:var(--emerald)">Positive</span></div>
+      <div class="ai-row"><span class="k">Products Discussed</span><span class="v">Product A, Product B</span></div>
+      <div class="ai-row"><span class="k">Sales Opportunity</span><span class="v badge-high">HIGH</span></div>
+      <div class="ai-row"><span class="k">Requirement</span><span class="v">Additional Product A Stock</span></div>
+      <div class="ai-row"><span class="k">Concern</span><span class="v">Product B Slow Movement</span></div>
+      <div class="ai-row"><span class="k">Follow-Up</span><span class="v">Within 3 Days</span></div>
+    </div>
+  </div>`},
+
+{id:'sales-intelligence', title:'Sales Intelligence', notes:'Zoom out — many conversations aggregate into market intelligence.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline">From Retail Conversations to <span class="accent">Market Intelligence.</span></div>
+    <div class="stat-grid">
+      <div class="stat-card up"><div class="num">↑</div><div class="lbl">Product A Demand</div></div>
+      <div class="stat-card warn"><div class="num">⚠</div><div class="lbl">Product B Slow Movement</div></div>
+      <div class="stat-card"><div class="num">18</div><div class="lbl">Competitor X Mentions</div></div>
+      <div class="stat-card"><div class="num">24</div><div class="lbl">High-Potential Retailers</div></div>
+      <div class="stat-card"><div class="num">31</div><div class="lbl">Follow-Ups Required</div></div>
+    </div>
+  </div>`},
+
+{id:'visit-complete', title:'Verified Visit Completed', notes:'Every requirement satisfied — identity, location, duration, geofence.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline" style="font-size:30px;">25:04</div>
+    <div class="checklist" style="margin:0 auto;">
+      <div class="check-item on"><div class="box">✓</div>Identity</div>
+      <div class="check-item on"><div class="box">✓</div>Start Location</div>
+      <div class="check-item on"><div class="box">✓</div>Minimum Duration</div>
+      <div class="check-item on"><div class="box">✓</div>Geofence</div>
+      <div class="check-item on"><div class="box">✓</div>Final Location</div>
+    </div>
+    <div class="headline" style="color:var(--emerald);font-size:32px;">Verified Visit ✓</div>
+  </div>`},
+
+{id:'beat-continues', title:'The Beat Continues', notes:'Progress climbs from 25% through to 100% across all eight retailers.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline">The Beat Continues</div>
+    <div class="dash-grid">
+      ${['Aura Beauty Store','Elite Cosmetics','Urban Wellness','Glow Retail','Prime Beauty','Lifestyle Cosmetics','Care & Beauty','Wellness Point']
+        .map(n=>`<div class="dash-item">✓ ${n}</div>`).join('')}
+    </div>
+    <div class="tiny-label" style="font-size:16px;color:var(--emerald);margin-top:8px;">100% Complete</div>
+  </div>`},
+
+{id:'beat-complete', title:'4:30 PM — Beat Complete', notes:'The full-day operational summary for Jasola Beat 01.', render:()=>`
+  <div class="scene-inner">
+    <div class="eyebrow">Jasola Beat 01</div>
+    <div class="headline" style="color:var(--emerald);">100% Complete</div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="num">8</div><div class="lbl">Planned Retailers</div></div>
+      <div class="stat-card"><div class="num">8</div><div class="lbl">Visited</div></div>
+      <div class="stat-card up"><div class="num">8</div><div class="lbl">Verified</div></div>
+      <div class="stat-card"><div class="num">6</div><div class="lbl">Productive Visits</div></div>
+      <div class="stat-card"><div class="num">4</div><div class="lbl">Orders</div></div>
+      <div class="stat-card"><div class="num">3</div><div class="lbl">Follow-Ups</div></div>
+      <div class="stat-card"><div class="num">42 km</div><div class="lbl">Distance</div></div>
+    </div>
+  </div>`},
+
+{id:'checkout', title:'6:00 PM — Check Out', notes:'Tracking status: working-day tracking completed.', render:()=>`
+  <div class="scene-inner split">
+    <div class="phone"><div class="phone-screen">
+      <div class="tiny-label">Check Out</div>
+      <div class="phone-row"><span>Working Hours</span><span class="tiny-label">9h 00m</span></div>
+      <div class="phone-row"><span>Beat</span><span class="tiny-label">100%</span></div>
+      <div class="phone-row"><span>Verified Visits</span><span class="tiny-label">8 / 8</span></div>
+      <div class="phone-row"><span>Distance</span><span class="tiny-label">42 KM</span></div>
+      <div class="check-pill" style="margin-top:auto;">✓ CHECK-OUT SUCCESSFUL</div>
+    </div></div>
+    <div style="text-align:left;max-width:300px;">
+      <div class="eyebrow">End of Day</div>
+      <div class="headline" style="font-size:26px;">Working-Day Tracking<br><span class="accent">Completed.</span></div>
+    </div>
+  </div>`},
+
+{id:'exec-score', title:"The Executive Score", notes:'Eight performance categories combine into a single, defensible number.', render:()=>`
+  <div class="scene-inner">
+    <div class="eyebrow">Amit's Performance Score</div>
+    <div class="score-ring-wrap" style="display:flex;align-items:center;justify-content:center;">
+      <div class="timer-ring" style="background:conic-gradient(var(--cyan) 342deg, rgba(255,255,255,0.06) 0deg);">
+        <div class="score-big">95</div>
+      </div>
+    </div>
+    <div class="score-bars">
+      ${[['Attendance',100],['Discipline',96],['Beat Completion',100],['Outlet Coverage',100],['Visit Compliance',95],['Visit Quality',92],['Productivity',91],['Sales Performance',88]]
+        .map(([n,v])=>`<div class="score-bar-row"><span class="name">${n}</span><div class="score-bar-track"><div class="score-bar-fill" style="width:${v}%"></div></div><span class="val">${v}</span></div>`).join('')}
+    </div>
+  </div>`},
+
+{id:'team-score', title:'One Executive → The Whole Team', notes:'Zoom out from Amit to the full South Delhi team.', render:()=>`
+  <div class="scene-inner">
+    <div class="eyebrow">South Delhi Team</div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="num">96%</div><div class="lbl">Attendance</div></div>
+      <div class="stat-card"><div class="num">94%</div><div class="lbl">Beat Completion</div></div>
+      <div class="stat-card"><div class="num">95%</div><div class="lbl">Outlet Coverage</div></div>
+      <div class="stat-card"><div class="num">91%</div><div class="lbl">Productivity</div></div>
+      <div class="stat-card"><div class="num">90%</div><div class="lbl">Sales Performance</div></div>
+    </div>
+    <div class="headline" style="margin-top:6px;">Team Score</div>
+    <div class="score-big">93<span style="font-size:24px;color:var(--text-faint);"> / 100</span></div>
+  </div>`},
+
+{id:'leaderboard', title:'Top 5 Executives', notes:'Executive and professional — never gamified.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline">Top 5 Executives</div>
+    <div class="leaderboard">
+      ${[['Amit Verma',95,true],['Neha Sharma',94],['Rahul Kumar',92],['Pooja Nair',90],['Vikram Singh',89]]
+        .map(([n,s,top],i)=>`<div class="lb-row ${top?'top':''}"><span class="lb-rank">${i+1}</span><span class="lb-name">${n}</span><span class="lb-score">${s}</span></div>`).join('')}
+    </div>
+  </div>`},
+
+{id:'top-team', title:'Team of the Month', notes:'Regional comparison, then the standout team.', render:()=>`
+  <div class="scene-inner">
+    <div class="leaderboard">
+      ${[['South Delhi',93,true],['Gurugram',91],['Noida',89],['Central Delhi',87]]
+        .map(([n,s,top],i)=>`<div class="lb-row ${top?'top':''}"><span class="lb-rank">${i+1}</span><span class="lb-name">${n}</span><span class="lb-score">${s}</span></div>`).join('')}
+    </div>
+    <div class="eyebrow" style="margin-top:14px;">Team of the Month</div>
+    <div class="headline">South Delhi — 93 / 100</div>
+  </div>`},
+
+{id:'jackie', title:'Jackie AI', notes:'Ask your field data — plain language in, structured answers out.', render:()=>`
+  <div class="scene-inner">
+    <div class="eyebrow">Geonexis AI Assistant</div>
+    <div class="headline" style="font-size:34px;">JACKIE</div>
+    <div class="jackie-wrap">
+      <div class="chat-bubble user">Who are my top five Executives this month?</div>
+      <div class="chat-bubble ai">Amit Verma, Neha Sharma, Rahul Kumar, Pooja Nair, Vikram Singh — ranked by verified performance score.</div>
+      <div class="chat-bubble user">Which retailers showed strong interest in Product A?</div>
+      <div class="chat-bubble ai">24 retailers flagged high demand for Product A this week, led by Aura Beauty Store.</div>
+      <div class="chat-bubble user">What are today's biggest retailer concerns?</div>
+      <div class="chat-bubble ai">Slow movement on Product B is the most common concern, mentioned across 12 visits.</div>
+    </div>
+    <div class="tiny-label" style="margin-top:6px;">Ask Your Field Data.</div>
+  </div>`},
+
+{id:'manager-view', title:'Manager Visibility', notes:'One dashboard, complete team visibility for the ASM.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline">One Dashboard.<br>Complete <span class="accent">Team Visibility.</span></div>
+    <div class="dash-grid">
+      ${['Team Attendance','Live Location','Beat Progress','Retail Visits','Sales Opportunities','AI Insights','Executive Scores','Team Score','Top Performers']
+        .map(t=>`<div class="dash-item">${t}</div>`).join('')}
+    </div>
+  </div>`},
+
+{id:'leadership', title:'RSM / Leadership View', notes:'Each level up the hierarchy asks a more strategic question.', render:()=>`
+  <div class="scene-inner">
+    <div class="hier">
+      <div class="hier-node hl">Executive</div><div class="hier-arrow">↓</div>
+      <div class="hier-node hl">ASM</div><div class="hier-arrow">↓</div>
+      <div class="hier-node hl">RSM</div><div class="hier-arrow">↓</div>
+      <div class="hier-node hl">GT / Business Head</div>
+    </div>
+    <div class="subhead" style="margin-top:14px;">Which region performs best? Where is outlet coverage low?<br>Which product has rising demand? Which team needs support?</div>
+    <div class="headline" style="font-size:30px;margin-top:6px;">Geonexis Knows.</div>
+  </div>`},
+
+{id:'admin', title:'Super Admin Control Center', notes:'Every organizational rule, configurable from one place.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline">Configure the Entire<br>Organization <span class="accent">from One Place.</span></div>
+    <div class="dash-grid">
+      ${['Users & Roles','Permissions','Team Hierarchy','Regions & Zones','Territories & Beats','Outlets & Distributors','Tracking Rules','Attendance Rules','Min. Visit Duration','Geofence Radius','AI Features','Audit Logs']
+        .map(t=>`<div class="dash-item">${t}</div>`).join('')}
+    </div>
+  </div>`},
+
+{id:'before', title:'Before Geonexis', notes:'Return to the opening chaos — now the contrast lands.', render:()=>`
+  <div class="scene-inner">
+    <div class="eyebrow">Before Geonexis</div>
+    <div class="chaos-field">
+      ${['Phone Calls','WhatsApp','Excel','Manual Reports','Attendance App','GPS App','Notes','Emails']
+        .map((t,i)=>`<div class="chaos-chip" data-i="${i}">${t}</div>`).join('')}
+    </div>
+    <div class="subhead">Where is my Executive? Which outlets were visited? What was discussed?<br>Was the visit productive? Who performed best?</div>
+  </div>`},
+
+{id:'with', title:'With Geonexis', notes:'Every question, answered by one connected system.', render:()=>`
+  <div class="scene-inner">
+    <div class="jackie-wrap" style="align-items:center;">
+      ${[['WHO?','Attendance'],['WHERE?','Real-Time Location'],['WHERE SHOULD THEY GO?','Territory + Beat'],
+         ['DID THEY ACTUALLY VISIT?','Face + GPS'],['HOW LONG?','Visit Duration'],['WHAT WAS DISCUSSED?','Transcript'],
+         ['WHAT DOES IT MEAN?','AI Insights'],['WHAT WAS ACHIEVED?','Sales Opportunities'],
+         ['HOW DID THEY PERFORM?','Executive Score'],['WHICH TEAM IS BEST?','Team Score']]
+        .map(([q,a])=>`<div class="qa-row" style="text-align:center;width:100%;"><div class="qa-q">${q}</div><div class="qa-a">${a}</div></div>`).join('')}
+    </div>
+  </div>`},
+
+{id:'connected-journey', title:'The Connected Journey', notes:'The most important visual beat — everything is one continuous line.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline">The Connected Journey</div>
+    <div class="hier-row" style="max-width:900px;">
+      ${['Login','Attendance','Location','Territory','Beat','Retailer','Verified Visit','Conversation','Transcript','AI','Sales','Performance','Management Intelligence']
+        .map(t=>`<div class="hier-node hl">${t}</div>`).join('')}
+    </div>
+  </div>`},
+
+{id:'business-value', title:'Business Value', notes:'Four pillars — sales, discipline, productivity, intelligence.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline">Business Value</div>
+    <div class="pillars">
+      <div class="pillar"><h4>Sales</h4><p>Better opportunities. Better retailer understanding. Better follow-ups.</p></div>
+      <div class="pillar"><h4>Discipline</h4><p>Verified attendance. Verified visits. Beat compliance.</p></div>
+      <div class="pillar"><h4>Productivity</h4><p>Better outlet coverage. Better time utilization. Measurable execution.</p></div>
+      <div class="pillar"><h4>Intelligence</h4><p>Conversation insights. Performance analytics. Market intelligence.</p></div>
+    </div>
+  </div>`},
+
+{id:'final-message', title:'Final Message', notes:'Slow everything down. Let each line sit before the next appears.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline" id="finalMsg" style="font-size:clamp(30px,5vw,54px);">Don't Just Track Your Field Workforce.</div>
+  </div>`},
+
+{id:'closing', title:'Geonexis', notes:'End on the brand, calmly, with the three CTAs visible.', render:()=>`
+  <div class="scene-inner">
+    <div class="headline" style="font-size:clamp(38px,6vw,64px);">GEONEXIS</div>
+    <div class="subhead" style="color:var(--text);font-size:18px;">Your Field Workforce. Connected.</div>
+    <div class="tiny-label">From Field Execution to Business Intelligence.</div>
+    <div class="tiny-label" style="color:var(--text-dim);margin-top:4px;">Sales · Discipline · Productivity · Visibility · Performance</div>
+    <div class="tiny-label" style="margin-top:14px;">A product by EngineeringThing AI — We Engineer Things That Think.</div>
+    <div class="cta-row">
+      <button class="cta-btn primary">Request a Demo</button>
+      <button class="cta-btn">Explore Geonexis</button>
+      <button class="cta-btn">Download Mobile App</button>
+      <button class="cta-btn">Sign In</button>
+    </div>
+  </div>`},
+];
+
+/* ---------- BUILD STAGE ---------- */
+const stage = document.getElementById('stage');
+scenes.forEach((s,i)=>{
+  const el = document.createElement('div');
+  el.className = 'scene';
+  el.id = 'scene-'+i;
+  el.innerHTML = s.render() + `<div class="thread-wrap"><svg viewBox="0 0 1000 60" preserveAspectRatio="none"><path d="M0,30 Q250,${10+ (i%5)*8} 500,30 T1000,30"/></svg></div>`;
+  stage.appendChild(el);
+});
+
+/* ---------- NAV STATE ---------- */
+let idx = 0;
+const total = scenes.length;
+const counterEl = document.getElementById('counter');
+const titleEl = document.getElementById('scene-title');
+const fillEl = document.getElementById('progress-fill');
+let animating = false;
+let startTime = Date.now();
+
+function pad(n){ return String(n).padStart(2,'0'); }
+
+function renderChrome(){
+  counterEl.textContent = `${pad(idx+1)} / ${pad(total)}`;
+  titleEl.textContent = scenes[idx].title;
+  fillEl.style.width = `${((idx+1)/total)*100}%`;
+  document.getElementById('p-current').textContent = scenes[idx].title;
+  document.getElementById('p-next').textContent = scenes[idx+1] ? scenes[idx+1].title : '— End —';
+  document.getElementById('p-notes').textContent = scenes[idx].notes;
+}
+
+function goTo(newIdx, dir=1){
+  if(animating || newIdx<0 || newIdx>=total || newIdx===idx) return;
+  animating = true;
+  const curEl = document.getElementById('scene-'+idx);
+  const nextEl = document.getElementById('scene-'+newIdx);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  nextEl.classList.add('active');
+  if(reduced || typeof gsap==='undefined'){
+    curEl.classList.remove('active');
+    idx = newIdx; renderChrome(); animating=false;
+    runSceneEffects(idx);
+    return;
+  }
+
+  gsap.set(nextEl, {opacity:0, y: dir>0? 26 : -26, filter:'blur(6px)'});
+  gsap.to(curEl, {opacity:0, y: dir>0? -26 : 26, filter:'blur(6px)', duration:0.55, ease:'power2.inOut', onComplete:()=>{
+    curEl.classList.remove('active'); gsap.set(curEl,{clearProps:'all'});
+  }});
+  gsap.to(nextEl, {opacity:1, y:0, filter:'blur(0px)', duration:0.7, ease:'power2.out', delay:0.08, onComplete:()=>{
+    animating=false; runSceneEffects(newIdx);
+  }});
+
+  idx = newIdx;
+  renderChrome();
+}
+
+function next(){ goTo(idx+1, 1); AudioManager.sfx('advance'); }
+function prev(){ goTo(idx-1, -1); }
+
+/* ---------- PER-SCENE MICRO ANIMATIONS ---------- */
+function runSceneEffects(i){
+  const s = scenes[i];
+  const root = document.getElementById('scene-'+i);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(typeof gsap==='undefined') return;
+
+  if(s.id==='problem' || s.id==='before'){
+    const chips = root.querySelectorAll('.chaos-chip');
+    chips.forEach((c,ci)=>{
+      const ang = (ci/chips.length)*Math.PI*2;
+      const r = 120;
+      gsap.set(c,{x:Math.cos(ang)*r*2, y:Math.sin(ang)*r, opacity:0});
+      gsap.to(c,{x:Math.cos(ang)*r, y:Math.sin(ang)*r*0.7, opacity:1, duration:1, delay:0.1+ci*0.06, ease:'power3.out'});
+    });
+  }
+  if(s.id==='start-beat'){
+    const items = root.querySelectorAll('.check-item');
+    items.forEach((it,ii)=>{
+      gsap.delayedCall(0.3+ii*0.25, ()=>{ it.classList.add('on'); it.querySelector('.box').textContent='✓'; });
+    });
+  }
+  if(s.id==='min-duration' && !reduced){
+    const ring = root.querySelector('#timerRing');
+    gsap.fromTo(ring, {backgroundImage:'conic-gradient(#3ED6E8 0deg, rgba(255,255,255,0.06) 0deg)'},
+      {duration:4, ease:'none', onUpdate:function(){
+        const deg = this.progress()*360;
+        ring.style.background = `conic-gradient(var(--cyan) ${deg}deg, rgba(255,255,255,0.06) ${deg}deg)`;
+      }});
+  }
+  if(s.id==='geofence' && !reduced){
+    const dot = root.querySelector('#roamDot');
+    const status = root.querySelector('#geoStatus');
+    const tl = gsap.timeline();
+    tl.to(dot,{left:'8%',top:'20%',duration:1.2,ease:'power2.inOut',onComplete:()=>status.textContent='Location Outside Retailer → Visit Timer Paused'})
+      .to(dot,{left:'50%',top:'50%',duration:1.2,delay:0.8,ease:'power2.inOut',onComplete:()=>status.textContent='Back Inside → Timer Resumed'});
+  }
+  if(s.id==='conversation' && !reduced){
+    root.querySelectorAll('.waveform span').forEach((bar,bi)=>{
+      const h = 8+Math.random()*46;
+      gsap.set(bar,{height:h+'px'});
+      gsap.to(bar,{height:(8+Math.random()*46)+'px',duration:0.5+Math.random()*0.6,repeat:-1,yoyo:true,ease:'sine.inOut',delay:bi*0.02});
+    });
+  }
+  if(s.id==='final-message' && !reduced){
+    const el = root.querySelector('#finalMsg');
+    const lines = ["Don't Just Track Your Field Workforce.","Understand It.","Improve It.","Grow With It."];
+    let li = 0;
+    gsap.set(el,{opacity:1});
+    const cycle = ()=>{
+      if(idx!==i) return;
+      gsap.to(el,{opacity:0,duration:0.5,onComplete:()=>{
+        li=(li+1)%lines.length; el.textContent=lines[li];
+        gsap.to(el,{opacity:1,duration:0.6});
+      }});
+    };
+    root._finalTimer && clearInterval(root._finalTimer);
+    root._finalTimer = setInterval(cycle, 2200);
+  }
+  if((s.id==='exec-score') && !reduced){
+    root.querySelectorAll('.score-bar-fill').forEach(f=>{
+      const w = f.style.width; gsap.fromTo(f,{width:'0%'},{width:w,duration:1.1,ease:'power2.out'});
+    });
+  }
+}
+
+/* ---------- INPUT HANDLING ---------- */
+let wheelLock = false;
+window.addEventListener('wheel', (e)=>{
+  if(document.getElementById('enter-screen').classList.contains('hidden')===false) return;
+  if(wheelLock) return;
+  wheelLock = true;
+  if(e.deltaY>18) next(); else if(e.deltaY<-18) prev();
+  setTimeout(()=>wheelLock=false, 650);
+}, {passive:true});
+
+let touchStartY = null;
+window.addEventListener('touchstart', e=>{ touchStartY = e.touches[0].clientY; }, {passive:true});
+window.addEventListener('touchend', e=>{
+  if(touchStartY===null) return;
+  const dy = touchStartY - e.changedTouches[0].clientY;
+  if(Math.abs(dy)>50){ dy>0? next() : prev(); }
+  touchStartY=null;
+}, {passive:true});
+
+let presenterOn = false;
+window.addEventListener('keydown', (e)=>{
+  if(document.getElementById('enter-screen').classList.contains('hidden')===false) return;
+  switch(e.key){
+    case 'ArrowRight': case ' ': case 'PageDown': next(); e.preventDefault(); break;
+    case 'ArrowLeft': case 'PageUp': prev(); e.preventDefault(); break;
+    case 'f': case 'F': toggleFullscreen(); break;
+    case 'm': case 'M': toggleMute(); break;
+    case 'p': case 'P': togglePresenter(); break;
+    case 'Escape': if(document.fullscreenElement) document.exitFullscreen(); break;
+  }
+});
+
+document.getElementById('btn-next').addEventListener('click', next);
+document.getElementById('btn-prev').addEventListener('click', prev);
+document.getElementById('btn-mute').addEventListener('click', toggleMute);
+document.getElementById('btn-fs').addEventListener('click', toggleFullscreen);
+
+function toggleMute(){
+  const m = AudioManager.toggleMute();
+  document.getElementById('btn-mute').textContent = m ? '✕' : '♪';
+}
+function toggleFullscreen(){
+  if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+  else document.exitFullscreen();
+}
+function togglePresenter(){
+  presenterOn = !presenterOn;
+  document.getElementById('presenter-panel').classList.toggle('show', presenterOn);
+}
+
+/* elapsed timer for presenter mode */
+setInterval(()=>{
+  const s = Math.floor((Date.now()-startTime)/1000);
+  document.getElementById('p-elapsed').textContent = `${pad(Math.floor(s/60))}:${pad(s%60)}`;
+}, 1000);
+
+/* auto-hide chrome */
+let hideTimer;
+function wake(){
+  document.getElementById('chrome').classList.remove('dim');
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(()=>document.getElementById('chrome').classList.add('dim'), 3200);
+}
+['mousemove','keydown','touchstart'].forEach(ev=>window.addEventListener(ev, wake));
+wake();
+
+/* ---------- ENTER EXPERIENCE ---------- */
+const enterScreen = document.getElementById('enter-screen');
+const enterBtn = document.getElementById('enter-btn');
+setTimeout(()=>enterBtn.classList.add('show'), 900);
+AudioManager.init();
+
+enterBtn.addEventListener('click', ()=>{
+  enterScreen.classList.add('hidden');
+  document.getElementById('scene-0').classList.add('active');
+  renderChrome();
+  runSceneEffects(0);
+  AudioManager.playBg();
+});
+</script>
+</body>
+</html>
